@@ -84,10 +84,14 @@ class SessionManager:
     Thread-safe. One session per (ap_id, frequency) pair.
     """
     
-    def __init__(self):
+    # Threshold for orphaned session warnings
+    ORPHAN_WARNING_THRESHOLD = 10
+    
+    def __init__(self, event_log_service=None):
         self._lock = threading.Lock()
         self._sessions: dict[int, APSession] = {}       # ap_id -> session
         self._orphaned: dict[int, APSession] = {}       # orphaned attacks
+        self._event_log = event_log_service             # Optional for warnings
 
     # === Session Lifecycle ===
 
@@ -198,6 +202,15 @@ class SessionManager:
                 session.status = SessionStatus.ORPHANED
                 self._orphaned[ap_id] = session
                 del self._sessions[ap_id]
+                
+                # Check threshold and emit warning
+                orphan_count = len(self._orphaned)
+                if orphan_count >= self.ORPHAN_WARNING_THRESHOLD and self._event_log:
+                    self._event_log.log(ap_id, "warning",
+                        f"Orphaned session count ({orphan_count}) "
+                        f"exceeded threshold ({self.ORPHAN_WARNING_THRESHOLD}). "
+                        f"Please stop orphaned attacks to free resources.")
+                
                 return True
             
             del self._sessions[ap_id]

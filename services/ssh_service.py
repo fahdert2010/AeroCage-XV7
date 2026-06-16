@@ -6,15 +6,7 @@ SessionManager coordinates lifecycle; SSHService owns the transport.
 """
 
 from typing import Optional, Tuple
-import importlib
-
-# Import SSHManager dynamically to avoid circular imports
-def _get_ssh_manager_class():
-    """Lazy import of SSHManager to avoid circular dependency issues."""
-    import sys
-    sys.path.insert(0, 'd:\\Aero System\\AeroCage-XV7')
-    from ssh_manager import SSHManager
-    return SSHManager
+from ssh_manager import SSHManager
 
 
 class SSHService:
@@ -26,9 +18,9 @@ class SSHService:
     
     def __init__(self, db_manager):
         self._db_manager = db_manager
-        self._connections: dict[int, object] = {}  # ap_id -> SSHManager
+        self._connections: dict[int, SSHManager] = {}  # ap_id -> SSHManager
 
-    def connect(self, ap_id: int) -> Optional[object]:
+    def connect(self, ap_id: int) -> Optional[SSHManager]:
         """Establish SSH connection to an AP.
         
         If connection already exists, returns existing one.
@@ -53,7 +45,6 @@ class SSHService:
         _, name, ip_address, username, password, _ = ap_data
         
         # Create SSH connection
-        SSHManager = _get_ssh_manager_class()
         mgr = SSHManager(ip_address, username, password)
         if mgr.connect():
             self._connections[ap_id] = mgr
@@ -63,7 +54,7 @@ class SSHService:
             print(f"SSHService: Failed to connect to {name} ({ip_address})")
             return None
 
-    def get_connection(self, ap_id: int) -> Optional[object]:
+    def get_connection(self, ap_id: int) -> Optional[SSHManager]:
         """Get existing SSH connection for an AP.
         
         Returns:

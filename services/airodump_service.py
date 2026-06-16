@@ -140,7 +140,7 @@ class AirodumpService:
         return True
 
     def stop(self, ap_id: int) -> bool:
-        """Stop the per-session airodump-ng process.
+        """Stop the per-session airodump-ng process and clean up CSV artifacts.
         
         Returns:
             True if process was stopped or not running
@@ -162,8 +162,12 @@ class AirodumpService:
         except Exception as e:
             print(f"AirodumpService: Error stopping process for AP {ap_id}: {e}")
 
-        # Clear session references (keep csv_file path for potential restart)
+        # Clean up CSV artifacts
+        self.cleanup_csv_files(ap_id)
+
+        # Clear session references
         session.airodump_process = None
+        session.airodump_csv_file = None
         session.touch()
 
         # Mark CSV history entry as ended

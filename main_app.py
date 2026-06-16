@@ -8,7 +8,7 @@ import re
 
 # Import managers from previous files
 from db_manager import DBManager
-from ap_manager import APManager
+from ap_manager_facade import APManagerFacade
 
 class APScannerApp:
     def __init__(self, root):
@@ -18,7 +18,7 @@ class APScannerApp:
         self.root.option_add('*tearOff', False)
 
         self.db_manager = DBManager()
-        self.ap_manager = APManager(self.db_manager)
+        self.ap_manager = APManagerFacade(self.db_manager)
 
         self._create_notebook()
         self._create_add_ap_tab()
@@ -917,10 +917,9 @@ class APScannerApp:
         self.aireplay_commands_text.config(state="disabled")
         self.aireplay_commands_text.see(tk.END)
 
-        # Call the comprehensive cleanup function in ap_manager
+        # Call the comprehensive cleanup function via public facade method
         # This will stop airserv-ng, airodump-ng, aireplay-ng, and clean up interfaces
-        self.ap_manager._stop_remote_processes(
-            self.ap_manager.get_ssh_session(ap_id), # Pass the SSHManager instance
+        self.ap_manager.stop_remote_processes(
             ap_id, frequency, radio_interface, monitor_interface
         )
         
